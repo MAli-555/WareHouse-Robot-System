@@ -1,0 +1,6 @@
+P301,USB Cable,0.5,10
+P302,Mouse,0.2
+P303,Keyboard,abc,5
+P304,Monitor,2.0,xyz
+P301,Duplicate,1.0,5
+P305,,1.0,5
