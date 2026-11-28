@@ -3,7 +3,7 @@
 
 #include <iostream>
 #include <string>
-#include "Common.h"
+#include "../Common.h"
 using namespace std;
 
 const double PICKER_MAX_CAPACITY = 10;

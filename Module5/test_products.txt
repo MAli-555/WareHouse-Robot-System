@@ -1,0 +1,7 @@
+P101,Box,1.0,5
+P01,Shirt,2,5
+P02,Cap,1,5
+P03,Shoes,3,5
+P04,Cabinet,25,1
+P05,Bag,6,2
+P06,Pen,0.5,10

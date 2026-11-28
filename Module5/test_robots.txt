@@ -1,0 +1,5 @@
+RB01|Picker|L01|85|10
+RB02|Carrier|L01|60|20
+RB03|HeavyDuty|L01|90|30
+RB04|Picker|L14|15|10
+RB05|Carrier|L15|22|25

@@ -1,0 +1,15 @@
+L01|Rack|Entry
+L02|Rack|Aisle 2
+L03|Rack|Aisle 3
+L04|Rack|Aisle 4
+L05|Rack|Aisle 5
+L06|Rack|Aisle 6
+L07|Rack|Aisle 7
+L08|Rack|Aisle 8
+L09|Rack|Aisle 9
+L10|Rack|Aisle 10
+L11|Rack|Aisle 11
+L12|Packing|Packing 1
+L13|Packing|Packing 2
+L14|Charging|Charger 1
+L15|Charging|Charger 2

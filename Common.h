@@ -1,48 +1,28 @@
-
 #ifndef COMMON_H
 #define COMMON_H
 
-enum class LocationType {
-    RACK,
-    PACKING,
-    CHARGING
+#include <string>
+using namespace std;
+
+enum LocationType { RACK, PACKING, CHARGING };
+
+enum PathwayStatus { OPEN, BLOCKED };
+
+enum OrderStatus {
+    PENDING, RESERVED, ORDER_ASSIGNED,
+    PARTIALLY_FULFILLED, COMPLETED, CANCELLED
 };
 
-enum class OrderStatus {
-    PENDING,
-    RESERVED,
-    ASSIGNED,
-    PARTIALLY_FULFILLED,
-    COMPLETED,
-    CANCELLED
+enum RobotStatus {
+    AVAILABLE, ROBOT_ASSIGNED, WAITING_FOR_CHARGING,
+    ROBOT_CHARGING, UNAVAILABLE
 };
 
-enum class RobotStatus {
-    AVAILABLE,
-    ASSIGNED,
-    WAITING_FOR_CHARGING,
-    CHARGING,
-    UNAVAILABLE
-};
+enum RobotType { PICKER, CARRIER, HEAVY_DUTY };
 
-enum class RobotType {
-    PICKER,
-    CARRIER,
-    HEAVY_DUTY
-};
-
-enum class PathwayStatus {
-    OPEN,
-    BLOCKED
-};
-
-enum class ResultCode {
-    SUCCESS,
-    NOT_FOUND,
-    INSUFFICIENT_STOCK,
-    INVALID_INPUT,
-    ALREADY_EXISTS,
-    OPERATION_FAILED
+enum ResultCode {
+    SUCCESS, NOT_FOUND, INSUFFICIENT_STOCK,
+    INVALID_INPUT, ALREADY_EXISTS, OPERATION_FAILED
 };
 
 #endif

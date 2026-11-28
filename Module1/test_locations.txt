@@ -1,0 +1,14 @@
+L01|Rack|Entry
+L02|Rack|Aisle A
+L03|Rack|Aisle B
+L05|Rack|Aisle C
+L06|Rack|Aisle D
+L08|Rack|Aisle E
+L09|Rack|Aisle F
+L10|Rack|Aisle G
+L11|Rack|Isolated
+L12|Packing|Packing 1
+L13|Packing|Packing 2
+L14|Charging|Charger 1
+L01|Rack|Duplicate
+L15|Garden|Bad type
