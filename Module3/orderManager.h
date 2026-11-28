@@ -112,9 +112,7 @@ public:
     ) const;
 
 
-    // ----------------------------------
-    // ORDER INFORMATION
-    // ----------------------------------
+    
 
     bool getOrderDetails(
         const string& orderID,
@@ -128,9 +126,7 @@ public:
     ) const;
 
 
-    // ----------------------------------
-    // PENDING FIFO QUEUE
-    // ----------------------------------
+
 
     ResultCode enqueuePendingOrder(const string& orderID);
 
@@ -150,9 +146,7 @@ public:
     ) const;
 
 
-    // ----------------------------------
-    // ORDER STATUS MANAGEMENT
-    // ----------------------------------
+    
 
     ResultCode setOrderStatus(
         const string& orderID,
@@ -162,9 +156,7 @@ public:
     ResultCode cancelOrder(const string& orderID);
 
 
-    // ----------------------------------
-    // DELIVERY MANAGEMENT
-    // ----------------------------------
+    
 
     ResultCode updateDeliveredQuantity(
         const string& orderID,
@@ -175,9 +167,7 @@ public:
     bool isOrderCompleted(const string& orderID) const;
 
 
-    // ----------------------------------
-    // FILE HANDLING
-    // ----------------------------------
+ 
 
     bool loadOrders(
         const string& ordersFilename,
@@ -185,9 +175,7 @@ public:
     );
 
 
-    // ----------------------------------
-    // DISPLAY FUNCTIONS
-    // ----------------------------------
+    
 
     void displayAllOrders() const;
 

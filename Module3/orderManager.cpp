@@ -532,3 +532,356 @@ int OrderManager::getOrderItemCount(const string& orderID) const
 
     return count;
 }
+
+// Adds a product to an existing pending order.
+ResultCode OrderManager::addItemToOrder(
+    const string& orderID,
+    const string& productID,
+    int quantity)
+{
+    if (orderID.empty() || productID.empty() || quantity <= 0)
+        return ResultCode::INVALID_INPUT;
+
+    OrderNode* order = findOrder(orderID);
+
+    if (order == nullptr)
+        return ResultCode::NOT_FOUND;
+
+    if (order->status != OrderStatus::PENDING)
+        return ResultCode::OPERATION_FAILED;
+
+    // Check whether this product already exists in the order.
+    OrderItemNode* existingItem = findOrderItem(order, productID);
+
+    if (existingItem != nullptr)
+    {
+        existingItem->requiredQuantity += quantity;
+        return ResultCode::SUCCESS;
+    }
+
+    // Create a new order item.
+    OrderItemNode* newItem = new OrderItemNode;
+
+    newItem->productID = productID;
+    newItem->requiredQuantity = quantity;
+    newItem->deliveredQuantity = 0;
+    newItem->next = nullptr;
+
+    // Insert at the end of the orders item list.
+    if (order->itemsHead == nullptr)
+    {
+        order->itemsHead = newItem;
+    }
+    else
+    {
+        OrderItemNode* current = order->itemsHead;
+
+        while (current->next != nullptr)
+        {
+            current = current->next;
+        }
+
+        current->next = newItem;
+    }
+
+    return ResultCode::SUCCESS;
+}
+
+// Retrieves product details at a specific index in an order.
+bool OrderManager::getOrderItemAt(
+    const string& orderID,
+    int index,
+    string& productID,
+    int& requiredQuantity,
+    int& deliveredQuantity) const
+{
+    if (index < 0)
+        return false;
+
+    OrderNode* order = findOrder(orderID);
+
+    if (order == nullptr)
+        return false;
+
+    OrderItemNode* current = order->itemsHead;
+
+    int count = 0;
+
+    while (current != nullptr)
+    {
+        if (count == index)
+        {
+            productID = current->productID;
+            requiredQuantity = current->requiredQuantity;
+            deliveredQuantity = current->deliveredQuantity;
+
+            return true;
+        }
+
+        current = current->next;
+        count++;
+    }
+
+    return false;
+}
+
+// Loads orders and their items from two text files.
+bool OrderManager::loadOrders(
+    const string& ordersFilename,
+    const string& orderItemsFilename)
+{
+    ifstream ordersFile(ordersFilename);
+    ifstream itemsFile(orderItemsFilename);
+
+    if (!ordersFile.is_open() || !itemsFile.is_open())
+        return false;
+
+    string line;
+
+    // Load all orders first.
+    while (getline(ordersFile, line))
+    {
+        if (line.empty())
+            continue;
+
+        stringstream ss(line);
+
+        string orderID, customerID, extra;
+
+        if (!getline(ss, orderID, '|') ||
+            !getline(ss, customerID, '|'))
+        {
+            return false;
+        }
+
+        if (getline(ss, extra, '|'))
+            return false;
+
+        if (orderID.empty() || customerID.empty())
+            return false;
+
+        if (addOrder(orderID, customerID) != ResultCode::SUCCESS)
+            return false;
+
+        if (enqueuePendingOrder(orderID) != ResultCode::SUCCESS)
+            return false;
+    }
+
+    // Load items belonging to the previously loaded orders.
+    while (getline(itemsFile, line))
+    {
+        if (line.empty())
+            continue;
+
+        stringstream ss(line);
+
+        string orderID, productID, quantityString, extra;
+
+        if (!getline(ss, orderID, '|') ||
+            !getline(ss, productID, '|') ||
+            !getline(ss, quantityString, '|'))
+        {
+            return false;
+        }
+
+        if (getline(ss, extra, '|'))
+            return false;
+
+        if (orderID.empty() || productID.empty() ||
+            quantityString.empty())
+        {
+            return false;
+        }
+
+        int quantity;
+
+        try
+        {
+            size_t position;
+            quantity = stoi(quantityString, &position);
+
+            if (position != quantityString.length() || quantity <= 0)
+                return false;
+        }
+        catch (...)
+        {
+            return false;
+        }
+
+        if (addItemToOrder(orderID, productID, quantity)
+            != ResultCode::SUCCESS)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Displays all orders and their item details.
+void OrderManager::displayAllOrders() const
+{
+    if (head == nullptr)
+    {
+        cout << "No orders available." << endl;
+        return;
+    }
+
+    OrderNode* current = head;
+
+    while (current != nullptr)
+    {
+        cout << "\n==================================" << endl;
+        cout << "Order ID: " << current->orderID << endl;
+        cout << "Customer ID: " << current->customerID << endl;
+
+        cout << "Status: ";
+
+        switch (current->status)
+        {
+            case OrderStatus::PENDING:
+                cout << "PENDING";
+                break;
+
+            case OrderStatus::RESERVED:
+                cout << "RESERVED";
+                break;
+
+            case OrderStatus::ASSIGNED:
+                cout << "ASSIGNED";
+                break;
+
+            case OrderStatus::PARTIALLY_FULFILLED:
+                cout << "PARTIALLY FULFILLED";
+                break;
+
+            case OrderStatus::COMPLETED:
+                cout << "COMPLETED";
+                break;
+
+            case OrderStatus::CANCELLED:
+                cout << "CANCELLED";
+                break;
+        }
+
+        cout << endl<<"Order Items:" << endl;
+
+        if (current->itemsHead == nullptr)
+        {
+            cout << "No items in this order." << endl;
+        }
+        else
+        {
+            OrderItemNode* item = current->itemsHead;
+
+            while (item != nullptr)
+            {
+                cout << "Product ID: " << item->productID
+                     << " | Required: " << item->requiredQuantity
+                     << " | Delivered: " << item->deliveredQuantity
+                     << endl;
+
+                item = item->next;
+            }
+        }
+
+        current = current->next;
+    }
+
+    cout << endl<<"==================================" << endl;
+}
+
+// Displays all orders that are currently pending.
+void OrderManager::displayPendingOrders() const
+{
+    OrderNode* current = head;
+
+    bool found = false;
+
+    while (current != nullptr)
+    {
+        if (current->status == OrderStatus::PENDING)
+        {
+            found = true;
+
+            cout << "\n==================================" << endl;
+            cout << "Order ID: " << current->orderID << endl;
+            cout << "Customer ID: " << current->customerID << endl;
+            cout << "Status: PENDING" << endl;
+
+            cout << "Order Items:" << endl;
+
+            if (current->itemsHead == nullptr)
+            {
+                cout << "No items in this order." << endl;
+            }
+            else
+            {
+                OrderItemNode* item = current->itemsHead;
+
+                while (item != nullptr)
+                {
+                    cout << "Product ID: " << item->productID
+                         << " | Required: " << item->requiredQuantity
+                         << " | Delivered: " << item->deliveredQuantity
+                         << endl;
+
+                    item = item->next;
+                }
+            }
+        }
+
+        current = current->next;
+    }
+
+    if (!found)
+    {
+        cout << "No pending orders available." << endl;
+    }
+
+    cout << endl<<"==================================" << endl;
+}
+
+// Displays all orders that have been completed.
+void OrderManager::displayCompletedOrders() const
+{
+    OrderNode* current = head;
+
+    bool found = false;
+
+    while (current != nullptr)
+    {
+        if (current->status == OrderStatus::COMPLETED)
+        {
+            found = true;
+
+            cout << "\n==================================" << endl;
+            cout << "Order ID: " << current->orderID << endl;
+            cout << "Customer ID: " << current->customerID << endl;
+            cout << "Status: COMPLETED" << endl;
+
+            cout << "Order Items:" << endl;
+
+            OrderItemNode* item = current->itemsHead;
+
+            while (item != nullptr)
+            {
+                cout << "Product ID: " << item->productID
+                     << " | Required: " << item->requiredQuantity
+                     << " | Delivered: " << item->deliveredQuantity
+                     << endl;
+
+                item = item->next;
+            }
+        }
+
+        current = current->next;
+    }
+
+    if (!found)
+    {
+        cout << "No completed orders available." << endl;
+    }
+
+    cout << "\n==================================" << endl;
+}
