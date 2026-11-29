@@ -642,7 +642,7 @@ bool AssignmentEngine::confirmPlan(PickingPlan* plan) {
         orders->insertAtQueueFront(plan->orderID);
         return false;
     }
-    orders->setOrderStatus(plan->orderID, OrderStatus::ASSIGNED);
+    orders->setOrderStatus(plan->orderID, OrderStatus::ORDER_ASSIGNED);
 
     plan->next = plans;
     plans = plan;
@@ -680,10 +680,14 @@ bool AssignmentEngine::processNextOrder() {
 
         string choice;
         cout << "Confirm this plan? (y/n): ";
-        cin >> choice;
-        while (choice != "y" && choice != "Y" && choice != "n" && choice != "N") {
+        while (true) {
+            if (!(cin >> choice)) {
+                deletePlan(plan);
+                return false;
+            }
+            if (choice == "y" || choice == "Y" || choice == "n" || choice == "N")
+                break;
             cout << "Please enter y or n: ";
-            cin >> choice;
         }
 
         if (choice == "n" || choice == "N") {

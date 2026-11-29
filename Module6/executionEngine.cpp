@@ -34,7 +34,8 @@ Trip* ExecutionEngine::getNextTrip(PickingPlan* plan) {
 int ExecutionEngine::readChoice(int low, int high) {
     string line;
     while (true) {
-        getline(cin, line);
+        if (!getline(cin, line))
+            return 0;
         stringstream ss(line);
         int value;
         char extra;
@@ -148,7 +149,7 @@ bool ExecutionEngine::validateTrip(PickingPlan* plan, Trip* trip, string& reason
         reason = "robot " + plan->robotID + " not found";
         return false;
     }
-    if (robot->getStatus() != RobotStatus::ASSIGNED || robot->getAssignedOrderID() != plan->orderID) {
+    if (robot->getStatus() != RobotStatus::ROBOT_ASSIGNED || robot->getAssignedOrderID() != plan->orderID) {
         reason = "robot " + plan->robotID + " is not assigned to this order";
         return false;
     }
@@ -347,6 +348,10 @@ void ExecutionEngine::executePickingTask(string orderID) {
         cout << "Enter choice: ";
 
         int choice = readChoice(1, 4);
+        if (choice == 0) {
+            cout << "Input ended. Leaving the plan assigned." << endl;
+            return;
+        }
         if (choice == 1)
             executeTrip(orderID);
         else if (choice == 2)

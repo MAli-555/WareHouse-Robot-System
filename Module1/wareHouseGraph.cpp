@@ -1,9 +1,8 @@
+
 #include "wareHouseGraph.h"
 #include <fstream>
 #include <sstream>
 using namespace std;
-
-// ---------- Route ----------
 
 Route::Route() {
     head = NULL;
@@ -26,26 +25,28 @@ void Route::clear() {
 }
 
 void Route::addFront(string id) {
-    RouteNode* node = new RouteNode;
-    node->locationID = id;
-    node->next = head;
-    head = node;
+    RouteNode* temp = new RouteNode;
+    temp->locationID = id;
+    temp->next = head;
+    head = temp;
     count++;
 }
 
 string Route::toString() {
-    string text = "";
-    RouteNode* cur = head;
-    while (cur != NULL) {
-        text += cur->locationID;
-        if (cur->next != NULL)
-            text += " -> ";
-        cur = cur->next;
-    }
-    return text;
-}
+    string result = "";
+    RouteNode* temp = head;
 
-// ---------- constructor / destructor ----------
+    while (temp != NULL) {
+        result += temp->locationID;
+
+        if (temp->next != NULL)
+            result += " -> ";
+
+        temp = temp->next;
+    }
+
+    return result;
+}
 
 WarehouseGraph::WarehouseGraph() {
     head = NULL;
@@ -58,119 +59,146 @@ WarehouseGraph::WarehouseGraph() {
 
 WarehouseGraph::~WarehouseGraph() {
     while (head != NULL) {
-        Location* loc = head;
+        Location* temp = head;
         head = head->next;
-        while (loc->edges != NULL) {
-            EdgeNode* e = loc->edges;
-            loc->edges = e->next;
-            delete e;
+
+        while (temp->edges != NULL) {
+            EdgeNode* edge = temp->edges;
+            temp->edges = edge->next;
+            delete edge;
         }
-        delete loc;
+
+        delete temp;
     }
+
     while (rackHead != NULL) {
-        RackLocation* r = rackHead;
+        RackLocation* temp = rackHead;
         rackHead = rackHead->next;
-        delete r;
+        delete temp;
     }
 }
 
-// ---------- small helpers ----------
-
 Location* WarehouseGraph::findLocation(string id) {
-    Location* cur = head;
-    while (cur != NULL) {
-        if (cur->locationID == id)
-            return cur;
-        cur = cur->next;
+    Location* temp = head;
+
+    while (temp != NULL) {
+        if (temp->locationID == id)
+            return temp;
+
+        temp = temp->next;
     }
+
     return NULL;
 }
 
 EdgeNode* WarehouseGraph::findEdge(Location* loc, string toID) {
-    EdgeNode* e = loc->edges;
-    while (e != NULL) {
-        if (e->toID == toID)
-            return e;
-        e = e->next;
+    EdgeNode* temp = loc->edges;
+
+    while (temp != NULL) {
+        if (temp->toID == toID)
+            return temp;
+
+        temp = temp->next;
     }
+
     return NULL;
 }
 
 void WarehouseGraph::addEdge(Location* loc, string toID, int distance, PathwayStatus status) {
-    EdgeNode* e = new EdgeNode;
-    e->toID = toID;
-    e->distance = distance;
-    e->status = status;
-    e->next = NULL;
+    EdgeNode* temp = new EdgeNode;
+    temp->toID = toID;
+    temp->distance = distance;
+    temp->status = status;
+    temp->next = NULL;
 
     if (loc->edges == NULL) {
-        loc->edges = e;
-    } else {
-        EdgeNode* cur = loc->edges;
-        while (cur->next != NULL)
-            cur = cur->next;
-        cur->next = e;
+        loc->edges = temp;
+    }
+    else {
+        EdgeNode* current = loc->edges;
+
+        while (current->next != NULL)
+            current = current->next;
+
+        current->next = temp;
     }
 }
 
 bool WarehouseGraph::deleteEdge(Location* loc, string toID) {
-    EdgeNode* cur = loc->edges;
+    EdgeNode* temp = loc->edges;
     EdgeNode* prev = NULL;
-    while (cur != NULL) {
-        if (cur->toID == toID) {
+
+    while (temp != NULL) {
+        if (temp->toID == toID) {
             if (prev == NULL)
-                loc->edges = cur->next;
+                loc->edges = temp->next;
             else
-                prev->next = cur->next;
-            delete cur;
+                prev->next = temp->next;
+
+            delete temp;
             return true;
         }
-        prev = cur;
-        cur = cur->next;
+
+        prev = temp;
+        temp = temp->next;
     }
+
     return false;
 }
 
 bool WarehouseGraph::getTypeFromText(string text, LocationType& t) {
-    string clean = "";
+    string temp = "";
+
     for (int i = 0; i < (int)text.length(); i++) {
-        char c = text[i];
-        if (c >= 'a' && c <= 'z')
-            c = c - 32;
-        if (c >= 'A' && c <= 'Z')
-            clean += c;
+        char ch = text[i];
+
+        if (ch >= 'a' && ch <= 'z')
+            ch = ch - 32;
+
+        if (ch >= 'A' && ch <= 'Z')
+            temp += ch;
     }
-    if (clean == "RACK") {
+
+    if (temp == "RACK") {
         t = LocationType::RACK;
         return true;
     }
-    if (clean == "PACKING") {
+
+    if (temp == "PACKING") {
         t = LocationType::PACKING;
         return true;
     }
-    if (clean == "CHARGING") {
+
+    if (temp == "CHARGING") {
         t = LocationType::CHARGING;
         return true;
     }
+
     return false;
 }
 
 string WarehouseGraph::getTypeName(LocationType t) {
     if (t == LocationType::RACK)
         return "Rack";
+
     if (t == LocationType::PACKING)
         return "Packing";
+
     return "Charging";
 }
 
 bool WarehouseGraph::toInt(string text, int& value) {
     stringstream ss(text);
     ss >> value;
+
     if (ss.fail())
         return false;
+
     char extra;
+
     if (ss >> extra)
         return false;
+
     return true;
 }
 
@@ -179,11 +207,9 @@ void WarehouseGraph::removeCarriageReturn(string& line) {
         line = line.substr(0, line.length() - 1);
 }
 
-// ---------- loading ----------
-
-// format: LocationID|Type|Name
 bool WarehouseGraph::loadLocations(string fileName) {
     ifstream file(fileName.c_str());
+
     if (!file) {
         cout << "Error: Could not open " << fileName << endl;
         return false;
@@ -192,32 +218,38 @@ bool WarehouseGraph::loadLocations(string fileName) {
     string line;
     int lineNo = 0;
     int loaded = 0;
+
     while (getline(file, line)) {
         lineNo++;
         removeCarriageReturn(line);
+
         if (line == "")
             continue;
 
         stringstream ss(line);
         string id, type, name;
+
         getline(ss, id, '|');
         getline(ss, type, '|');
         getline(ss, name, '|');
 
         cout << "Line " << lineNo << ": ";
+
         if (addLocation(id, type, name)) {
             cout << "Location " << id << " loaded." << endl;
             loaded++;
         }
     }
+
     file.close();
     cout << loaded << " locations loaded." << endl;
+
     return loaded > 0;
 }
 
-// format: Location1|Location2|Distance|Status
 bool WarehouseGraph::loadPathways(string fileName) {
     ifstream file(fileName.c_str());
+
     if (!file) {
         cout << "Error: Could not open " << fileName << endl;
         return false;
@@ -226,42 +258,50 @@ bool WarehouseGraph::loadPathways(string fileName) {
     string line;
     int lineNo = 0;
     int loaded = 0;
+
     while (getline(file, line)) {
         lineNo++;
         removeCarriageReturn(line);
+
         if (line == "")
             continue;
 
         stringstream ss(line);
         string a, b, distText, status;
+
         getline(ss, a, '|');
         getline(ss, b, '|');
         getline(ss, distText, '|');
         getline(ss, status, '|');
 
         int distance;
+
         if (!toInt(distText, distance)) {
             cout << "Line " << lineNo << " rejected: distance is not a whole number." << endl;
             continue;
         }
 
         cout << "Line " << lineNo << ": ";
+
         if (!addPathway(a, b, distance))
             continue;
 
         if (status == "BLOCKED" || status == "Blocked" || status == "blocked")
             setPathwayStatus(a, b, PathwayStatus::BLOCKED);
+
         cout << "Pathway " << a << " - " << b << " loaded." << endl;
         loaded++;
     }
+
     file.close();
     cout << loaded << " pathways loaded." << endl;
+
     return loaded > 0;
 }
 
-// format: RackID|LocationID
 bool WarehouseGraph::loadRacks(string fileName) {
     ifstream file(fileName.c_str());
+
     if (!file) {
         cout << "Error: Could not open " << fileName << endl;
         return false;
@@ -270,185 +310,222 @@ bool WarehouseGraph::loadRacks(string fileName) {
     string line;
     int lineNo = 0;
     int loaded = 0;
+
     while (getline(file, line)) {
         lineNo++;
         removeCarriageReturn(line);
+
         if (line == "")
             continue;
 
         stringstream ss(line);
         string rackID, locID;
+
         getline(ss, rackID, '|');
         getline(ss, locID, '|');
 
         Location* loc = findLocation(locID);
+
         if (rackID.length() < 3 || rackID.substr(0, 2) != "RK") {
             cout << "Line " << lineNo << " rejected: invalid rack ID." << endl;
             continue;
         }
+
         if (getRackLocation(rackID) != "") {
             cout << "Line " << lineNo << " rejected: rack " << rackID << " already exists." << endl;
             continue;
         }
+
         if (loc == NULL || loc->type != LocationType::RACK) {
             cout << "Line " << lineNo << " rejected: " << locID << " is not a rack location." << endl;
             continue;
         }
 
-        RackLocation* r = new RackLocation;
-        r->rackID = rackID;
-        r->locationID = locID;
-        r->next = NULL;
+        RackLocation* temp = new RackLocation;
+        temp->rackID = rackID;
+        temp->locationID = locID;
+        temp->next = NULL;
+
         if (rackHead == NULL)
-            rackHead = r;
+            rackHead = temp;
         else
-            rackTail->next = r;
-        rackTail = r;
+            rackTail->next = temp;
+
+        rackTail = temp;
         rackCount++;
         loaded++;
     }
+
     file.close();
     cout << loaded << " racks loaded." << endl;
+
     return loaded > 0;
 }
-
-// ---------- locations and pathways ----------
 
 bool WarehouseGraph::addLocation(string id, string typeText, string name) {
     if (id.length() < 2 || id[0] != 'L') {
         cout << "Error: Location ID must look like L01." << endl;
         return false;
     }
+
     if (findLocation(id) != NULL) {
         cout << "Error: Location " << id << " already exists." << endl;
         return false;
     }
 
     LocationType t;
+
     if (!getTypeFromText(typeText, t)) {
         cout << "Error: Type must be Rack, Packing or Charging." << endl;
         return false;
     }
 
-    Location* loc = new Location;
-    loc->locationID = id;
-    loc->type = t;
-    loc->name = name;
-    loc->edges = NULL;
-    loc->next = NULL;
-    loc->dist = -1;
-    loc->hops = 0;
-    loc->visited = false;
-    loc->prev = NULL;
+    Location* temp = new Location;
+    temp->locationID = id;
+    temp->type = t;
+    temp->name = name;
+    temp->edges = NULL;
+    temp->next = NULL;
+    temp->dist = -1;
+    temp->hops = 0;
+    temp->visited = false;
+    temp->prev = NULL;
 
     if (head == NULL)
-        head = loc;
+        head = temp;
     else
-        tail->next = loc;
-    tail = loc;
+        tail->next = temp;
+
+    tail = temp;
     locationCount++;
+
     return true;
 }
 
-// undirected, so the edge goes in both lists
 bool WarehouseGraph::addPathway(string a, string b, int distance) {
-    Location* la = findLocation(a);
-    Location* lb = findLocation(b);
-    if (la == NULL || lb == NULL) {
+    Location* loc1 = findLocation(a);
+    Location* loc2 = findLocation(b);
+
+    if (loc1 == NULL || loc2 == NULL) {
         cout << "Error: Both locations must exist." << endl;
         return false;
     }
+
     if (a == b) {
         cout << "Error: A pathway needs two different locations." << endl;
         return false;
     }
+
     if (distance <= 0) {
         cout << "Error: Distance must be greater than 0." << endl;
         return false;
     }
-    if (findEdge(la, b) != NULL) {
+
+    if (findEdge(loc1, b) != NULL) {
         cout << "Error: Pathway " << a << " - " << b << " already exists." << endl;
         return false;
     }
 
-    addEdge(la, b, distance, PathwayStatus::OPEN);
-    addEdge(lb, a, distance, PathwayStatus::OPEN);
+    addEdge(loc1, b, distance, PathwayStatus::OPEN);
+    addEdge(loc2, a, distance, PathwayStatus::OPEN);
+
     return true;
 }
 
 bool WarehouseGraph::removePathway(string a, string b) {
-    Location* la = findLocation(a);
-    Location* lb = findLocation(b);
-    if (la == NULL || lb == NULL || findEdge(la, b) == NULL) {
+    Location* loc1 = findLocation(a);
+    Location* loc2 = findLocation(b);
+
+    if (loc1 == NULL || loc2 == NULL || findEdge(loc1, b) == NULL) {
         cout << "Error: Pathway " << a << " - " << b << " not found." << endl;
         return false;
     }
-    deleteEdge(la, b);
-    deleteEdge(lb, a);
+
+    deleteEdge(loc1, b);
+    deleteEdge(loc2, a);
+
     return true;
 }
 
 bool WarehouseGraph::setPathwayStatus(string a, string b, PathwayStatus status) {
-    Location* la = findLocation(a);
-    Location* lb = findLocation(b);
-    if (la == NULL || lb == NULL)
+    Location* loc1 = findLocation(a);
+    Location* loc2 = findLocation(b);
+
+    if (loc1 == NULL || loc2 == NULL)
         return false;
-    EdgeNode* e1 = findEdge(la, b);
-    EdgeNode* e2 = findEdge(lb, a);
-    if (e1 == NULL || e2 == NULL)
+
+    EdgeNode* edge1 = findEdge(loc1, b);
+    EdgeNode* edge2 = findEdge(loc2, a);
+
+    if (edge1 == NULL || edge2 == NULL)
         return false;
-    e1->status = status;
-    e2->status = status;
+
+    edge1->status = status;
+    edge2->status = status;
+
     return true;
 }
 
 bool WarehouseGraph::blockPathway(string a, string b) {
-    Location* la = findLocation(a);
-    if (la == NULL || findEdge(la, b) == NULL) {
+    Location* loc = findLocation(a);
+
+    if (loc == NULL || findEdge(loc, b) == NULL) {
         cout << "Error: Pathway " << a << " - " << b << " not found." << endl;
         return false;
     }
-    if (findEdge(la, b)->status == PathwayStatus::BLOCKED) {
+
+    if (findEdge(loc, b)->status == PathwayStatus::BLOCKED) {
         cout << "Error: Pathway is already blocked." << endl;
         return false;
     }
+
     return setPathwayStatus(a, b, PathwayStatus::BLOCKED);
 }
 
 bool WarehouseGraph::reopenPathway(string a, string b) {
-    Location* la = findLocation(a);
-    if (la == NULL || findEdge(la, b) == NULL) {
+    Location* loc = findLocation(a);
+
+    if (loc == NULL || findEdge(loc, b) == NULL) {
         cout << "Error: Pathway " << a << " - " << b << " not found." << endl;
         return false;
     }
-    if (findEdge(la, b)->status == PathwayStatus::OPEN) {
+
+    if (findEdge(loc, b)->status == PathwayStatus::OPEN) {
         cout << "Error: Pathway is not blocked." << endl;
         return false;
     }
+
     return setPathwayStatus(a, b, PathwayStatus::OPEN);
 }
 
-// ---------- search and display ----------
-
 bool WarehouseGraph::searchLocation(string id) {
     Location* loc = findLocation(id);
+
     if (loc == NULL) {
         cout << "Location " << id << " not found." << endl;
         return false;
     }
+
     cout << loc->locationID << "  " << getTypeName(loc->type) << "  " << loc->name << endl;
     cout << "Connections: ";
-    EdgeNode* e = loc->edges;
-    if (e == NULL)
+
+    EdgeNode* temp = loc->edges;
+
+    if (temp == NULL)
         cout << "none";
-    while (e != NULL) {
-        cout << e->toID << "(" << e->distance;
-        if (e->status == PathwayStatus::BLOCKED)
+
+    while (temp != NULL) {
+        cout << temp->toID << "(" << temp->distance;
+
+        if (temp->status == PathwayStatus::BLOCKED)
             cout << ", BLOCKED";
+
         cout << ")  ";
-        e = e->next;
+        temp = temp->next;
     }
+
     cout << endl;
+
     return true;
 }
 
@@ -461,71 +538,90 @@ void WarehouseGraph::displayGraph() {
         cout << "No locations." << endl;
         return;
     }
+
     cout << "\n=========== Warehouse Layout ===========" << endl;
+
     Location* loc = head;
+
     while (loc != NULL) {
         cout << loc->locationID << " [" << getTypeName(loc->type) << ", " << loc->name << "] -> ";
-        EdgeNode* e = loc->edges;
-        if (e == NULL)
+
+        EdgeNode* temp = loc->edges;
+
+        if (temp == NULL)
             cout << "no connections";
-        while (e != NULL) {
-            cout << e->toID << "(" << e->distance;
-            if (e->status == PathwayStatus::BLOCKED)
+
+        while (temp != NULL) {
+            cout << temp->toID << "(" << temp->distance;
+
+            if (temp->status == PathwayStatus::BLOCKED)
                 cout << ", BLOCKED";
+
             cout << ")";
-            if (e->next != NULL)
+
+            if (temp->next != NULL)
                 cout << ", ";
-            e = e->next;
+
+            temp = temp->next;
         }
+
         cout << endl;
         loc = loc->next;
     }
 
     cout << "\nRacks: ";
-    RackLocation* r = rackHead;
-    if (r == NULL)
+
+    RackLocation* temp = rackHead;
+
+    if (temp == NULL)
         cout << "none";
-    while (r != NULL) {
-        cout << r->rackID << " at " << r->locationID;
-        if (r->next != NULL)
+
+    while (temp != NULL) {
+        cout << temp->rackID << " at " << temp->locationID;
+
+        if (temp->next != NULL)
             cout << ", ";
-        r = r->next;
+
+        temp = temp->next;
     }
+
     cout << "\n========================================" << endl;
 }
-
-// ---------- BFS ----------
 
 struct BfsQueueNode {
     Location* loc;
     BfsQueueNode* next;
 };
 
-// BFS that skips blocked pathways
 bool WarehouseGraph::isConnected(string from, string to) {
     Location* start = findLocation(from);
     Location* end = findLocation(to);
+
     if (start == NULL || end == NULL) {
         cout << "Error: Start or end location does not exist." << endl;
         return false;
     }
 
-    Location* cur = head;
-    while (cur != NULL) {
-        cur->visited = false;
-        cur = cur->next;
+    Location* temp = head;
+
+    while (temp != NULL) {
+        temp->visited = false;
+        temp = temp->next;
     }
 
     BfsQueueNode* front = new BfsQueueNode;
     front->loc = start;
     front->next = NULL;
+
     BfsQueueNode* rear = front;
+
     start->visited = true;
     bool found = false;
 
     while (front != NULL) {
         BfsQueueNode* node = front;
         front = front->next;
+
         if (front == NULL)
             rear = NULL;
 
@@ -537,21 +633,27 @@ bool WarehouseGraph::isConnected(string from, string to) {
             break;
         }
 
-        EdgeNode* e = loc->edges;
-        while (e != NULL) {
-            Location* nextLoc = findLocation(e->toID);
-            if (e->status == PathwayStatus::OPEN && !nextLoc->visited) {
+        EdgeNode* edge = loc->edges;
+
+        while (edge != NULL) {
+            Location* nextLoc = findLocation(edge->toID);
+
+            if (edge->status == PathwayStatus::OPEN && !nextLoc->visited) {
                 nextLoc->visited = true;
+
                 BfsQueueNode* newNode = new BfsQueueNode;
                 newNode->loc = nextLoc;
                 newNode->next = NULL;
+
                 if (rear == NULL)
                     front = newNode;
                 else
                     rear->next = newNode;
+
                 rear = newNode;
             }
-            e = e->next;
+
+            edge = edge->next;
         }
     }
 
@@ -560,71 +662,84 @@ bool WarehouseGraph::isConnected(string from, string to) {
         front = front->next;
         delete temp;
     }
+
     return found;
 }
 
-// ---------- Dijkstra ----------
-
-// skips blocked pathways; equal distance -> fewer locations;
-// still tied -> the location that comes first in the location list
 bool WarehouseGraph::findShortestRoute(string from, string to, Route& route) {
     route.clear();
+
     Location* start = findLocation(from);
     Location* end = findLocation(to);
+
     if (start == NULL || end == NULL)
         return false;
 
-    Location* cur = head;
-    while (cur != NULL) {
-        cur->dist = -1;
-        cur->hops = 0;
-        cur->visited = false;
-        cur->prev = NULL;
-        cur = cur->next;
+    Location* temp = head;
+
+    while (temp != NULL) {
+        temp->dist = -1;
+        temp->hops = 0;
+        temp->visited = false;
+        temp->prev = NULL;
+        temp = temp->next;
     }
+
     start->dist = 0;
 
     while (true) {
-        Location* u = NULL;
-        cur = head;
-        while (cur != NULL) {
-            if (!cur->visited && cur->dist >= 0) {
-                if (u == NULL || cur->dist < u->dist || (cur->dist == u->dist && cur->hops < u->hops))
-                    u = cur;
+        Location* current = NULL;
+        temp = head;
+
+        while (temp != NULL) {
+            if (!temp->visited && temp->dist >= 0) {
+                if (current == NULL || temp->dist < current->dist ||
+                    (temp->dist == current->dist && temp->hops < current->hops))
+                    current = temp;
             }
-            cur = cur->next;
+
+            temp = temp->next;
         }
-        if (u == NULL || u == end)
+
+        if (current == NULL || current == end)
             break;
 
-        u->visited = true;
-        EdgeNode* e = u->edges;
-        while (e != NULL) {
-            if (e->status == PathwayStatus::OPEN) {
-                Location* v = findLocation(e->toID);
-                int newDist = u->dist + e->distance;
-                int newHops = u->hops + 1;
-                if (!v->visited) {
-                    if (v->dist == -1 || newDist < v->dist || (newDist == v->dist && newHops < v->hops)) {
-                        v->dist = newDist;
-                        v->hops = newHops;
-                        v->prev = u;
+        current->visited = true;
+        EdgeNode* edge = current->edges;
+
+        while (edge != NULL) {
+            if (edge->status == PathwayStatus::OPEN) {
+                Location* nextLoc = findLocation(edge->toID);
+
+                int newDist = current->dist + edge->distance;
+                int newHops = current->hops + 1;
+
+                if (!nextLoc->visited) {
+                    if (nextLoc->dist == -1 || newDist < nextLoc->dist ||
+                        (newDist == nextLoc->dist && newHops < nextLoc->hops)) {
+                        nextLoc->dist = newDist;
+                        nextLoc->hops = newHops;
+                        nextLoc->prev = current;
                     }
                 }
             }
-            e = e->next;
+
+            edge = edge->next;
         }
     }
 
     if (end->dist == -1)
         return false;
 
-    Location* step = end;
-    while (step != NULL) {
-        route.addFront(step->locationID);
-        step = step->prev;
+    Location* routeNode = end;
+
+    while (routeNode != NULL) {
+        route.addFront(routeNode->locationID);
+        routeNode = routeNode->prev;
     }
+
     route.totalDistance = end->dist;
+
     return true;
 }
 
@@ -633,24 +748,28 @@ void WarehouseGraph::displayRoute(string from, string to) {
         cout << "Error: Start or end location does not exist." << endl;
         return;
     }
+
     Route route;
+
     if (!findShortestRoute(from, to, route)) {
         cout << "No route exists from " << from << " to " << to << "." << endl;
         return;
     }
+
     cout << "Route: " << route.toString() << endl;
     cout << "Total distance: " << route.totalDistance << endl;
 }
 
-// ---------- racks and packing stations ----------
-
 string WarehouseGraph::getRackLocation(string rackID) {
-    RackLocation* r = rackHead;
-    while (r != NULL) {
-        if (r->rackID == rackID)
-            return r->locationID;
-        r = r->next;
+    RackLocation* temp = rackHead;
+
+    while (temp != NULL) {
+        if (temp->rackID == rackID)
+            return temp->locationID;
+
+        temp = temp->next;
     }
+
     return "";
 }
 
@@ -661,34 +780,40 @@ int WarehouseGraph::getRackCount() {
 string WarehouseGraph::getRackAt(int index) {
     if (index < 0 || index >= rackCount)
         return "";
-    RackLocation* r = rackHead;
+
+    RackLocation* temp = rackHead;
+
     for (int i = 0; i < index; i++)
-        r = r->next;
-    return r->rackID;
+        temp = temp->next;
+
+    return temp->rackID;
 }
 
-// nearest by Dijkstra distance, ties go to the smaller location ID
 bool WarehouseGraph::getNearestPackingStation(string from, string& stationID, Route& route) {
     bool found = false;
     int bestDist = 0;
 
-    Location* loc = head;
-    while (loc != NULL) {
-        if (loc->type == LocationType::PACKING) {
-            Route temp;
-            if (findShortestRoute(from, loc->locationID, temp)) {
-                if (!found || temp.totalDistance < bestDist ||
-                    (temp.totalDistance == bestDist && loc->locationID < stationID)) {
+    Location* temp = head;
+
+    while (temp != NULL) {
+        if (temp->type == LocationType::PACKING) {
+            Route currentRoute;
+
+            if (findShortestRoute(from, temp->locationID, currentRoute)) {
+                if (!found || currentRoute.totalDistance < bestDist ||
+                    (currentRoute.totalDistance == bestDist && temp->locationID < stationID)) {
                     found = true;
-                    bestDist = temp.totalDistance;
-                    stationID = loc->locationID;
+                    bestDist = currentRoute.totalDistance;
+                    stationID = temp->locationID;
                 }
             }
         }
-        loc = loc->next;
+
+        temp = temp->next;
     }
 
     if (found)
         findShortestRoute(from, stationID, route);
+
     return found;
 }

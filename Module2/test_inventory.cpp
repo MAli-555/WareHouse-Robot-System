@@ -1,5 +1,5 @@
 #include <iostream>
-#include "inventory.h"
+#include "Inventory.h"
 #include <fstream>
 #include <string>
 using namespace std;

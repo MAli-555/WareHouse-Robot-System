@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include "wareHouseGraph.h"
 using namespace std;
@@ -9,7 +10,8 @@ void check(string testName, bool condition) {
     if (condition) {
         cout << "[PASS] " << testName << endl;
         passed++;
-    } else {
+    }
+    else {
         cout << "[FAIL] " << testName << endl;
         failed++;
     }
@@ -29,23 +31,28 @@ int main() {
 
     cout << "\n===== SHORTEST ROUTE (PDF example) =====\n";
     Route route;
+
     check("L01 to L08 found", graph.findShortestRoute("L01", "L08", route));
     check("Route B chosen: L01 -> L02 -> L06 -> L08, distance 11",
           route.toString() == "L01 -> L02 -> L06 -> L08" && route.totalDistance == 11);
 
     check("Block L02-L06", graph.blockPathway("L02", "L06"));
     graph.findShortestRoute("L01", "L08", route);
+
     check("Route A after block: L01 -> L03 -> L05 -> L08, distance 14",
           route.toString() == "L01 -> L03 -> L05 -> L08" && route.totalDistance == 14);
+
     graph.displayRoute("L01", "L08");
     check("Block again fails", !graph.blockPathway("L02", "L06"));
     check("Reopen L02-L06", graph.reopenPathway("L02", "L06"));
+
     graph.findShortestRoute("L01", "L08", route);
     check("Route B back after reopen", route.totalDistance == 11);
 
     cout << "\n===== TIE BREAK =====\n";
     graph.findShortestRoute("L01", "L10", route);
-    check("Equal distance 6: fewer locations wins (L01 -> L10)", route.toString() == "L01 -> L10");
+    check("Equal distance 6: fewer locations wins (L01 -> L10)",
+          route.toString() == "L01 -> L10");
 
     cout << "\n===== BFS =====\n";
     check("L01 and L08 connected", graph.isConnected("L01", "L08"));
@@ -53,6 +60,7 @@ int main() {
     check("L01 and L14 not connected (blocked)", !graph.isConnected("L01", "L14"));
     check("Missing location fails", !graph.isConnected("L01", "L77"));
     check("No route to L11", !graph.findShortestRoute("L01", "L11", route));
+
     graph.displayRoute("L01", "L11");
     graph.displayRoute("L01", "L77");
 
@@ -70,13 +78,18 @@ int main() {
 
     cout << "\n===== PACKING STATION =====\n";
     string station;
-    check("Nearest packing from L08 is L12", graph.getNearestPackingStation("L08", station, route) && station == "L12");
-    check("Nearest packing from L03 is L13", graph.getNearestPackingStation("L03", station, route) && station == "L13");
+
+    check("Nearest packing from L08 is L12",
+          graph.getNearestPackingStation("L08", station, route) && station == "L12");
+
+    check("Nearest packing from L03 is L13",
+          graph.getNearestPackingStation("L03", station, route) && station == "L13");
 
     cout << "\n===== SEARCH =====\n";
     check("Search L05", graph.searchLocation("L05"));
     check("Search missing fails", !graph.searchLocation("L77"));
 
     cout << "\nPassed: " << passed << "   Failed: " << failed << endl;
+
     return 0;
 }

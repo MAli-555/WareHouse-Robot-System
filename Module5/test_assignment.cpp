@@ -119,7 +119,7 @@ int main() {
     engine.processNextOrder();
     OrderStatus status;
     orders.getOrderStatus("O101", status);
-    check("O101 is Assigned", status == OrderStatus::ASSIGNED);
+    check("O101 is Assigned", status == OrderStatus::ORDER_ASSIGNED);
     check("Reserved after: RK01 10, RK04 8, RK07 8",
           reservedIn(inventory, "P101", "RK01") == 10 && reservedIn(inventory, "P101", "RK04") == 8 &&
           reservedIn(inventory, "P101", "RK07") == 8);
@@ -133,7 +133,7 @@ int main() {
     orders.peekPendingOrder(front);
     check("O102 skipped for shortage and still at the front", front == "O102");
     orders.getOrderStatus("O105", status);
-    check("O105 is Assigned", status == OrderStatus::ASSIGNED);
+    check("O105 is Assigned", status == OrderStatus::ORDER_ASSIGNED);
     check("2 plans stored", engine.getPlanCount() == 2);
 
     cout << "\n===== ROBOTS =====\n";

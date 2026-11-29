@@ -99,7 +99,7 @@ int main() {
     check("Trip 1 executed", execution.executeTrip("O108"));
     check("O108 Partially Fulfilled, 1 delivered",
           statusOf(orders, "O108") == OrderStatus::PARTIALLY_FULFILLED && delivered(orders, "O108", 0) == 1);
-    check("RB03 still assigned", rb03->getStatus() == RobotStatus::ASSIGNED);
+    check("RB03 still assigned", rb03->getStatus() == RobotStatus::ROBOT_ASSIGNED);
 
     cout << "\n===== BLOCKED PATHWAY: NOTHING CHANGES =====\n";
     double batteryBefore = rb03->getBattery();

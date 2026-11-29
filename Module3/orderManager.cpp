@@ -1,4 +1,4 @@
-#include "OrderManager.h"
+#include "orderManager.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -747,7 +747,7 @@ void OrderManager::displayAllOrders() const
                 cout << "RESERVED";
                 break;
 
-            case OrderStatus::ASSIGNED:
+            case OrderStatus::ORDER_ASSIGNED:
                 cout << "ASSIGNED";
                 break;
 
