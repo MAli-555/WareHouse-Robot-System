@@ -78,16 +78,18 @@ string ChargingManager::checkReach(Robot* robot, ChargingStation* station, int& 
 }
 
 void ChargingManager::startNextFromQueue(ChargingStation* station) {
-	if (!station || station->freeSlots() <= 0 || !station->waitingHead) return;
-	WaitingNode* node = station->waitingHead;
-	station->waitingHead = node->next;
-	if (!station->waitingHead) station->waitingTail = 0;
-	station->waitingCount--;
-	Robot* robot = node->robot;
-	delete node;
-	occupySlot(station, robot);
-	cout << "  Next in queue: " << robot->getRobotID()
-	     << " starts charging at " << station->id << "\n";
+	if (!station) return;
+	while (station->freeSlots() > 0 && station->waitingHead) {
+		WaitingNode* node = station->waitingHead;
+		station->waitingHead = node->next;
+		if (!station->waitingHead) station->waitingTail = 0;
+		station->waitingCount--;
+		Robot* robot = node->robot;
+		delete node;
+		occupySlot(station, robot);
+		cout << "  Next in queue: " << robot->getRobotID()
+		     << " starts charging at " << station->id << "\n";
+	}
 }
 
 ChargingManager::ChargingManager(WarehouseGraph& g, RobotFleet& rl)
@@ -180,6 +182,7 @@ string ChargingManager::findStationFor(Robot* robot, ChargingStation*& best,
 	best = 0;
 	hasFree = false;
 	dist = -1;
+	if (!robot) return "robot does not exist";
 	ChargingStation* bestFree = 0;
 	ChargingStation* bestAny = 0;
 	int freeDistance = 0, anyDistance = 0;
@@ -198,7 +201,7 @@ string ChargingManager::findStationFor(Robot* robot, ChargingStation*& best,
 			bestAny = station;
 			anyDistance = distance;
 		}
-		if (station->freeSlots() > 0 &&
+		if (station->freeSlots() > 0 && !station->waitingHead &&
 		    (!bestFree || distance < freeDistance ||
 		     (distance == freeDistance && station->id < bestFree->id))) {
 			bestFree = station;
@@ -247,6 +250,7 @@ bool ChargingManager::enqueueRobot(Robot* robot, ChargingStation* station) {
 	robot->setStatus(WAITING_FOR_CHARGING);
 	cout << "  " << robot->getRobotID() << " joined the queue of "
 	     << station->id << "\n";
+	startNextFromQueue(station);
 	return true;
 }
 
@@ -257,6 +261,8 @@ bool ChargingManager::startCharging(Robot* robot, ChargingStation* station) {
 		int distance = 0;
 		error = checkReach(robot, station, distance);
 	}
+	if (error.empty() && station->waitingHead)
+		error = "station " + station->id + " has robots waiting in its queue";
 	if (error.empty() && station->freeSlots() == 0)
 		error = "station " + station->id + " has no free slot";
 	if (!error.empty()) {
@@ -287,7 +293,7 @@ bool ChargingManager::sendToCharge(Robot* robot) {
 		cout << "  " << robot->getRobotID() << " -> " << station->id
 		     << " charging started\n";
 	} else {
-		enqueueRobot(robot, station);
+		return enqueueRobot(robot, station);
 	}
 	return true;
 }
